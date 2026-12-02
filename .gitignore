@@ -1,0 +1,21 @@
+# Environment & Secrets
+.env
+.venv/
+venv/
+
+# Python caches
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Local Warehouse & dbt build artifacts
+data/warehouse/*.duckdb
+data/warehouse/*.duckdb.wal
+dbt_project/target/
+dbt_project/dbt_packages/
+dbt_project/logs/
+
+# OS / IDE files
+.DS_Store
+.vscode/
