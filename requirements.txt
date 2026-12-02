@@ -1,0 +1,11 @@
+httpx
+pydantic
+pandas
+pyarrow
+boto3
+python-dotenv
+duckdb>=1.4.0
+dbt-core
+dbt-duckdb
+ruff
+pytest

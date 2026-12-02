@@ -1,0 +1,3 @@
+dbt-snowflake
+confluent-kafka
+pyspark
