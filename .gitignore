@@ -19,3 +19,9 @@ dbt_project/logs/
 # OS / IDE files
 .DS_Store
 .vscode/
+
+# dbt & DuckDB build artifacts
+warehouse/target/
+warehouse/dbt_packages/
+warehouse/*.duckdb
+warehouse/*.duckdb.wal
