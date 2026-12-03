@@ -25,3 +25,4 @@ warehouse/target/
 warehouse/dbt_packages/
 warehouse/*.duckdb
 warehouse/*.duckdb.wal
+warehouse/logs/
