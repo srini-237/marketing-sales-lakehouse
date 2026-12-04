@@ -30,11 +30,13 @@ models:
         tests:
           - not_null
           - relationships:
-              to: ref('dim_products')
-              field: product_sk
+              arguments:
+                to: ref('dim_products')
+                field: product_sk
       - name: user_id
         tests:
           - not_null
           - relationships:
-              to: ref('dim_customers')
-              field: user_id
+              arguments:
+                to: ref('dim_customers')
+                field: user_id
