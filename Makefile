@@ -14,4 +14,4 @@ reconcile:
 	bash -c "set -a && source .env && set +a && python -m orchestration.reconcile --run-date $(DATE)"
 
 backfill:
-	bash -c 'set -a && source .env && set +a && python -c "from datetime import date, timedelta; from orchestration.run_daily import run_daily_pipeline; s, e = date.fromisoformat("$(START_DATE)"), date.fromisoformat("$(END_DATE)"); [run_daily_pipeline((s + timedelta(days=i)).isoformat()) for i in range((e - s).days + 1)]"'
+	bash -c "set -a && source .env && set +a && python -m orchestration.backfill --start-date $(START_DATE) --end-date $(END_DATE)"
