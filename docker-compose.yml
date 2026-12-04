@@ -1,0 +1,17 @@
+services:
+  airflow:
+    image: apache/airflow:2.10.4
+    container_name: lakehouse-airflow
+    env_file:
+      - .env
+    environment:
+      AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      LAKEHOUSE_DIR: /opt/airflow/project
+    volumes:
+      - .:/opt/airflow/project
+      - ./dags:/opt/airflow/dags
+      - ./warehouse:/opt/airflow/project/warehouse
+    ports:
+      - "8080:8080"
+    command: standalone

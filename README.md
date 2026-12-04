@@ -1,31 +1,54 @@
 # Marketing & Sales Medallion Lakehouse
 
-End-to-end data engineering lakehouse built with **Python, Backblaze B2, DuckDB, dbt, and Apache Airflow**.
+Production-grade Medallion Lakehouse built with **Python, Backblaze B2, DuckDB (`httpfs`), dbt (SCD Type 2), Apache Airflow, and GitHub Actions CI**.
 
-## Architecture
-1. **Bronze Layer (`ingestion/`)**: Idempotent daily ingestion of raw orders, users, and products into Backblaze B2 (`dt=YYYY-MM-DD`).
-2. **Silver Layer (`transformation/`)**: Schema enforcement, deduplication, and Parquet serialization with `run_metadata.json` manifests.
-3. **Gold Warehouse (`warehouse/`)**: Star schema in DuckDB modeled via dbt:
-   - `dim_products`: SCD Type 2 snapshot tracking historical price drift via surrogate keys (`product_sk`).
-   - `dim_customers`: Customer dimension with lifetime spend metrics.
-   - `fct_sales`: Incremental fact table (`delete+insert` on `transaction_date`) supporting point-in-time joins.
-4. **Quality & Orchestration (`orchestration/`, `dags/`)**:
-   - 12 dbt schema & custom data tests (`PASS=12, WARN=0`).
-   - Cross-layer reconciliation gate (`reconcile.py`) verifying row counts, distinct entities, and zero orphan keys.
-   - 1-pass Airflow DAG (`max_active_runs=1`, `depends_on_past=True`) preventing DuckDB concurrent write locks.
+## Architecture Flow
+```text
+DummyJSON API -> Bronze (B2 Raw JSON) -> Silver (B2 Parquet + Quarantine + run_metadata.json)
+                                                   |
+                                        DuckDB httpfs Direct Scan
+                                                   v
+Gold Star Schema (dbt): dim_date | dim_products (SCD2) | dim_customers (SCD2) | fct_sales (Incremental)
+                                                   |
+                              12 dbt Tests + reconcile.py Gate + Airflow Lock Safety
+```
+
+## Key Engineering Highlights
+- **Zero-Download Lakehouse:** DuckDB `httpfs` queries Backblaze B2 Silver Parquet directly via HTTP Range Requests.
+- **Data Quality & Governance:** Pydantic validation with order-level FK quarantine cascade and standalone `run_metadata.json` cross-layer reconciliation (`orchestration/reconcile.py`).
+- **Historical Accuracy:** Kimball SCD Type 2 snapshots (`snap_products`, `snap_customers`) tracking Day-7 price drift via surrogate keys (`product_sk`) and preserving the 10% zero-order user cohort.
+- **Concurrency & CI/CD:** Airflow DAG enforces `max_active_runs=1` and `max_active_tasks=1` for DuckDB single-writer safety; GitHub Actions (`.github/workflows/ci.yml`) runs `ruff`, `pytest`, and offline `dbt build --target ci` on committed fixture Parquet files.
+- **Architecture Decision Records (`docs/adr/`):** [ADR-001](docs/adr/ADR-001-b2-duckdb-httpfs-finops.md) | [ADR-002](docs/adr/ADR-002-deterministic-cohort-expansion.md) | [ADR-003](docs/adr/ADR-003-quarantine-cascade-manifest.md) | [ADR-004](docs/adr/ADR-004-dbt-scd2-duckdb-locking.md)
 
 ## Quickstart
 ```bash
-# Run single daily pipeline
-make run DATE=2026-12-02
+make ci                                              # Lint (ruff) + unit tests (pytest) + offline dbt CI build
+make run DATE=2026-12-02                             # Run single daily Bronze -> Silver -> Gold pipeline
+make backfill START_DATE=2026-12-02 END_DATE=2026-12-08  # Chronological backfill (verifies Day-7 SCD2 drift)
+make test DATE=2026-12-08 && make reconcile DATE=2026-12-08
+make dbt-docs                                        # Generate interactive dbt lineage catalog
+make up                                              # Launch Dockerized Airflow (http://localhost:8080)
+```
 
-# Run sequential date-range backfill
-make backfill START_DATE=2026-12-02 END_DATE=2026-12-08
+## Analytical SQL Showcase
+```sql
+-- 1. Weekend vs. Weekday Seasonality (via dim_date)
+SELECT d.is_weekend, COUNT(DISTINCT f.order_id) AS orders, ROUND(SUM(f.net_amount), 2) AS net_revenue
+FROM fct_sales f JOIN dim_date d ON f.transaction_date = d.date_day
+GROUP BY 1;
 
-# Run dbt tests & Silver-to-Gold reconciliation
-make test DATE=2026-12-08
-make reconcile DATE=2026-12-08
+-- 2. SCD Type 2 Day-7 Price Drift Analysis (point-in-time join via product_sk)
+SELECT p.product_id, p.price AS historical_price, COUNT(*) AS line_items, ROUND(SUM(f.net_amount), 2) AS revenue
+FROM fct_sales f JOIN dim_products p ON f.product_sk = p.product_sk
+WHERE p.product_id = 10
+GROUP BY 1, 2 ORDER BY 2;
 
-# Run Gold business analytics
-python analytics/run_analytics.py
+-- 3. Zero-Order Cohort Retention (verifies LEFT JOIN + COALESCE preservation)
+SELECT CASE WHEN lifetime_spend = 0 THEN 'Inactive (0 Orders)' ELSE 'Active Buyers' END AS segment, COUNT(*) AS users
+FROM dim_customers GROUP BY 1;
+
+-- 4. Discount Effectiveness by Category
+SELECT p.category, ROUND(AVG(f.discount_percentage), 2) AS avg_discount_pct, ROUND(SUM(f.net_amount), 2) AS net_revenue
+FROM fct_sales f JOIN dim_products p ON f.product_sk = p.product_sk
+GROUP BY 1 ORDER BY net_revenue DESC LIMIT 5;
 ```

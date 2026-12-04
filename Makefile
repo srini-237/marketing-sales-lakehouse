@@ -1,4 +1,4 @@
-.PHONY: run test reconcile backfill lint unit-test ci dbt-docs
+.PHONY: run test reconcile backfill lint unit-test ci dbt-docs up down
 
 DATE ?= 2026-12-02
 START_DATE ?= 2026-12-02
@@ -28,3 +28,9 @@ ci: lint unit-test
 
 dbt-docs:
 	bash -c "set -a && source .env && set +a && dbt docs generate --project-dir warehouse --profiles-dir warehouse --vars '{\"run_date\": \"$(DATE)\"}'"
+
+up:
+	docker compose up -d
+
+down:
+	docker compose down
