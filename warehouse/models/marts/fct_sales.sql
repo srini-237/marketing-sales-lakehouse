@@ -1,3 +1,11 @@
+{{
+    config(
+        materialized='incremental',
+        unique_key='transaction_date',
+        incremental_strategy='delete+insert'
+    )
+}}
+
 SELECT
     c.order_id,
     c.product_id,
