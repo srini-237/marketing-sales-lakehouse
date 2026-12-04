@@ -52,14 +52,20 @@ def run_bronze_ingestion(run_date: str) -> list[str]:
     for entity in BRONZE_ENTITIES:
         payload = fetch_entity_payload(entity, run_date)
         uri = upload_bronze_json(payload, entity, run_date)
-        print(f"[BRONZE] {entity}: {payload['metadata']['record_count']} records -> {uri}")
+        print(
+            f"[BRONZE] {entity}: {payload['metadata']['record_count']} records -> {uri}"
+        )
         uploaded_uris.append(uri)
     return uploaded_uris
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Run Bronze layer API ingestion to Backblaze B2.")
-    parser.add_argument("--run-date", required=True, help="Logical run date (YYYY-MM-DD)")
+    parser = argparse.ArgumentParser(
+        description="Run Bronze layer API ingestion to Backblaze B2."
+    )
+    parser.add_argument(
+        "--run-date", required=True, help="Logical run date (YYYY-MM-DD)"
+    )
     args = parser.parse_args()
 
     run_bronze_ingestion(args.run_date)

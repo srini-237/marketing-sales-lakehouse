@@ -1,6 +1,6 @@
 import argparse
-from datetime import date, timedelta
 import sys
+from datetime import date, timedelta
 
 from orchestration.run_daily import run_daily_pipeline
 

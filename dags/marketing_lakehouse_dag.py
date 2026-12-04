@@ -1,10 +1,13 @@
 from datetime import datetime, timedelta
+
 from airflow import DAG
 from airflow.operators.bash import BashOperator
 
 PROJECT_DIR = "/home/srinivasan/marketing-sales-lakehouse"
-VENV_ACTIVATE = f"cd {PROJECT_DIR} && source .venv/bin/activate && set -a && source .env && set +a"
-DBT_FLAGS = "--project-dir warehouse --profiles-dir warehouse --vars '{\"run_date\": \"{{ ds }}\"}'"
+VENV_ACTIVATE = (
+    f"cd {PROJECT_DIR} && source .venv/bin/activate && set -a && source .env && set +a"
+)
+DBT_FLAGS = '--project-dir warehouse --profiles-dir warehouse --vars \'{"run_date": "{{ ds }}"}\''
 
 default_args = {
     "owner": "data-engineering",
@@ -23,7 +26,6 @@ with DAG(
     max_active_runs=1,
     tags=["lakehouse", "duckdb", "dbt", "medallion"],
 ) as dag:
-
     t1_bronze = BashOperator(
         task_id="ingest_bronze_b2",
         bash_command=f"{VENV_ACTIVATE} && python -m ingestion.b2_uploader --run-date {{{{ ds }}}}",
@@ -64,4 +66,13 @@ with DAG(
         bash_command=f"{VENV_ACTIVATE} && python -m orchestration.reconcile --run-date {{{{ ds }}}}",
     )
 
-    t1_bronze >> t2_silver >> t3_dbt_staging >> t4_dbt_snapshots >> t5_dbt_dims >> t6_dbt_fact >> t7_dbt_test >> t8_reconcile
+    (
+        t1_bronze
+        >> t2_silver
+        >> t3_dbt_staging
+        >> t4_dbt_snapshots
+        >> t5_dbt_dims
+        >> t6_dbt_fact
+        >> t7_dbt_test
+        >> t8_reconcile
+    )

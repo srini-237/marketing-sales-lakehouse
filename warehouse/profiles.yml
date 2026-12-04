@@ -9,6 +9,9 @@ lakehouse:
       settings:
         s3_endpoint: "s3.eu-central-003.backblazeb2.com"
         s3_region: "eu-central-003"
-        s3_access_key_id: "{{ env_var('B2_ACCESS_KEY_ID') }}"
-        s3_secret_access_key: "{{ env_var('B2_SECRET_ACCESS_KEY') }}"
+        s3_access_key_id: "{{ env_var('B2_ACCESS_KEY_ID', '') }}"
+        s3_secret_access_key: "{{ env_var('B2_SECRET_ACCESS_KEY', '') }}"
         s3_url_style: "path"
+    ci:
+      type: duckdb
+      path: warehouse/ci_lakehouse.duckdb

@@ -20,8 +20,12 @@ def reconcile_run(run_date: str, db_path: str = "warehouse/lakehouse.duckdb") ->
         [run_date],
     ).fetchone()
     gold_users = con.execute("SELECT COUNT(*) FROM dim_customers").fetchone()[0]
-    active_products = con.execute("SELECT COUNT(*) FROM dim_products WHERE is_current = TRUE").fetchone()[0]
-    null_sks = con.execute("SELECT COUNT(*) FROM fct_sales WHERE product_sk IS NULL").fetchone()[0]
+    active_products = con.execute(
+        "SELECT COUNT(*) FROM dim_products WHERE is_current = TRUE"
+    ).fetchone()[0]
+    null_sks = con.execute(
+        "SELECT COUNT(*) FROM fct_sales WHERE product_sk IS NULL"
+    ).fetchone()[0]
     con.close()
 
     checks = {
@@ -44,8 +48,12 @@ def reconcile_run(run_date: str, db_path: str = "warehouse/lakehouse.duckdb") ->
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Reconcile Silver manifest against Gold warehouse tables.")
-    parser.add_argument("--run-date", required=True, help="Logical run date (YYYY-MM-DD)")
+    parser = argparse.ArgumentParser(
+        description="Reconcile Silver manifest against Gold warehouse tables."
+    )
+    parser.add_argument(
+        "--run-date", required=True, help="Logical run date (YYYY-MM-DD)"
+    )
     args = parser.parse_args()
     reconcile_run(args.run_date)
     return 0

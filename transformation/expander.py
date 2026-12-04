@@ -10,8 +10,12 @@ def expand_users(
     inactive_ratio: float | None = None,
 ) -> list[dict[str, Any]]:
     """Deterministically expand base users to 2,500 users with a 10% zero-order cohort."""
-    target_total = total_users if total_users is not None else settings.synthetic_user_count
-    ratio = inactive_ratio if inactive_ratio is not None else settings.inactive_user_ratio
+    target_total = (
+        total_users if total_users is not None else settings.synthetic_user_count
+    )
+    ratio = (
+        inactive_ratio if inactive_ratio is not None else settings.inactive_user_ratio
+    )
     active_cutoff = int(target_total * (1.0 - ratio))
 
     expanded: list[dict[str, Any]] = []
@@ -69,7 +73,9 @@ def generate_daily_carts(
     target_orders: int | None = None,
 ) -> list[dict[str, Any]]:
     """Generate 5,000 deterministic daily orders exclusively for the active 90% user cohort."""
-    order_count = target_orders if target_orders is not None else settings.daily_target_records
+    order_count = (
+        target_orders if target_orders is not None else settings.daily_target_records
+    )
     rng = random.Random(f"orders-{run_date}")
     active_user_ids = [u["user_id"] for u in users if u["is_active_cohort"]]
 

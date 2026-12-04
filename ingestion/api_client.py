@@ -1,6 +1,6 @@
-from datetime import datetime, timezone
 import random
 import time
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -105,7 +105,7 @@ def fetch_entity_payload(
         "metadata": {
             "entity": endpoint,
             "run_date": run_date,
-            "ingested_at_utc": datetime.now(timezone.utc).isoformat(),
+            "ingested_at_utc": datetime.now(UTC).isoformat(),
             "api_latency_ms": round(total_api_latency_ms, 2),
             "retry_count": total_retries,
             "record_count": len(all_records),
