@@ -6,4 +6,4 @@ SELECT
     CAST(price AS DOUBLE) AS price,
     CAST(discount_percentage AS DOUBLE) AS discount_percentage,
     CAST('{{ var("run_date") }}' AS TIMESTAMP) AS updated_at
-FROM read_parquet({{ silver_path('products', 'clean_products.parquet') }})
+FROM {{ silver_path('products', 'clean_products.parquet') }}

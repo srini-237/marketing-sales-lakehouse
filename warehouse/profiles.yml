@@ -15,3 +15,14 @@ lakehouse:
     ci:
       type: duckdb
       path: warehouse/ci_lakehouse.duckdb
+    cloud_prod:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT', 'dummy_account') }}"
+      user: "{{ env_var('SNOWFLAKE_USER', 'dummy_user') }}"
+      password: "{{ env_var('SNOWFLAKE_PASSWORD', 'dummy_pass') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'TRANSFORMER') }}"
+      database: "{{ env_var('SNOWFLAKE_DATABASE', 'LAKEHOUSE_PROD') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'COMPUTE_WH_XS') }}"
+      schema: gold
+      threads: 4
+      client_session_keep_alive: False

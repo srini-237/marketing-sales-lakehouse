@@ -8,4 +8,4 @@ SELECT
     CAST(discount_percentage AS DOUBLE) AS discount_percentage,
     ROUND(quantity * unit_price, 2) AS gross_amount,
     ROUND(quantity * unit_price * (1.0 - discount_percentage / 100.0), 2) AS net_amount
-FROM read_parquet({{ silver_path('carts', 'clean_carts.parquet') }})
+FROM {{ silver_path('carts', 'clean_carts.parquet') }}
