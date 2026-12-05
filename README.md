@@ -13,10 +13,10 @@ DuckDB httpfs Direct Scan              Snowflake External Stage (FinOps DDL)
         +---------------------+---------------------+
                                                    v
 Gold Star Schema (dbt): dim_date | dim_products (SCD2) | dim_customers (SCD2) | fct_sales (Incremental)
-
-[Speed Layer] Kafka (`checkout_events`) -> PySpark Structured Streaming (5-min Tumbling Window) -> Gold Aggregates + DLQ
                                                    |
                               12 dbt Tests + reconcile.py Gate + Airflow Lock Safety
+
+[Speed Layer] Kafka (`checkout_events`) -> PySpark Structured Streaming (5-min Tumbling Window) -> Gold Aggregates + DLQ
 ```
 
 ## Key Engineering Highlights
