@@ -1,14 +1,20 @@
 # Marketing & Sales Medallion Lakehouse
 
-Production-grade Medallion Lakehouse built with **Python, Backblaze B2, DuckDB (`httpfs`), dbt (SCD Type 2), Apache Airflow, and GitHub Actions CI**.
+Production-grade Medallion Lakehouse built with **Python, Backblaze B2, DuckDB (`httpfs`), dbt (SCD Type 2), Apache Airflow, Snowflake, Apache Kafka, PySpark Structured Streaming, and GitHub Actions CI**.
 
 ## Architecture Flow
 ```text
 DummyJSON API -> Bronze (B2 Raw JSON) -> Silver (B2 Parquet + Quarantine + run_metadata.json)
                                                    |
-                                        DuckDB httpfs Direct Scan
+        +---------------------+---------------------+
+        | (Local / CI)                              | (Cloud Prod)
+        v                                           v
+DuckDB httpfs Direct Scan              Snowflake External Stage (FinOps DDL)
+        +---------------------+---------------------+
                                                    v
 Gold Star Schema (dbt): dim_date | dim_products (SCD2) | dim_customers (SCD2) | fct_sales (Incremental)
+
+[Speed Layer] Kafka (`checkout_events`) -> PySpark Structured Streaming (5-min Tumbling Window) -> Gold Aggregates + DLQ
                                                    |
                               12 dbt Tests + reconcile.py Gate + Airflow Lock Safety
 ```
@@ -18,6 +24,8 @@ Gold Star Schema (dbt): dim_date | dim_products (SCD2) | dim_customers (SCD2) | 
 - **Data Quality & Governance:** Pydantic validation with order-level FK quarantine cascade and standalone `run_metadata.json` cross-layer reconciliation (`orchestration/reconcile.py`).
 - **Historical Accuracy:** Kimball SCD Type 2 snapshots (`snap_products`, `snap_customers`) tracking Day-7 price drift via surrogate keys (`product_sk`) and preserving the 10% zero-order user cohort.
 - **Concurrency & CI/CD:** Airflow DAG enforces `max_active_runs=1` and `max_active_tasks=1` for DuckDB single-writer safety; GitHub Actions (`.github/workflows/ci.yml`) runs `ruff`, `pytest`, and offline `dbt build --target ci` on committed fixture Parquet files.
+- **Cloud Warehouse Portability & FinOps:** Dual-target dbt architecture (`ci` DuckDB vs. `cloud_prod` Snowflake) via portable `silver_path` macro, paired with `AUTO_SUSPEND = 60` cost guardrails (`warehouse/snowflake_setup.sql`).
+- **Real-Time Speed Layer & DLQ:** Kafka producer and PySpark Structured Streaming processor computing 5-minute tumbling window revenue with 10-minute watermarks and Dead Letter Queue quarantine (`streaming/`).
 - **Architecture Decision Records (`docs/adr/`):** [ADR-001](docs/adr/ADR-001-b2-duckdb-httpfs-finops.md) | [ADR-002](docs/adr/ADR-002-deterministic-cohort-expansion.md) | [ADR-003](docs/adr/ADR-003-quarantine-cascade-manifest.md) | [ADR-004](docs/adr/ADR-004-dbt-scd2-duckdb-locking.md)
 
 ## Quickstart
@@ -28,6 +36,7 @@ make backfill START_DATE=2026-12-02 END_DATE=2026-12-08  # Chronological backfil
 make test DATE=2026-12-08 && make reconcile DATE=2026-12-08
 make dbt-docs                                        # Generate interactive dbt lineage catalog
 make up                                              # Launch Dockerized Airflow (http://localhost:8080)
+python streaming/stream_processor.py --mode test  # Verify PySpark 5-min window aggregation & DLQ
 ```
 
 ## Analytical SQL Showcase
