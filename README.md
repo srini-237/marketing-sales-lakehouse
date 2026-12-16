@@ -3,21 +3,9 @@
 Production-grade Medallion Lakehouse built with **Python, Backblaze B2, DuckDB (`httpfs`), dbt (SCD Type 2), Apache Airflow, Snowflake, Apache Kafka, PySpark Structured Streaming, and GitHub Actions CI**.
 
 ## Architecture Flow
-```text
-DummyJSON API -> Bronze (B2 Raw JSON) -> Silver (B2 Parquet + Quarantine + run_metadata.json)
-                                                   |
-        +---------------------+---------------------+
-        | (Local / CI)                              | (Cloud Prod)
-        v                                           v
-DuckDB httpfs Direct Scan              Snowflake External Stage (FinOps DDL)
-        +---------------------+---------------------+
-                                                   v
-Gold Star Schema (dbt): dim_date | dim_products (SCD2) | dim_customers (SCD2) | fct_sales (Incremental)
-                                                   |
-                              12 dbt Tests + reconcile.py Gate + Airflow Lock Safety
 
-[Speed Layer] Kafka (`checkout_events`) -> PySpark Structured Streaming (5-min Tumbling Window) -> Gold Aggregates + DLQ
-```
+<img width="2357" height="1760" alt="Gemini_Generated_Image_daab145de6f51340" src="https://github.com/user-attachments/assets/1364956d-98a5-45f1-ac7a-8aa97773de96" />
+
 
 ## Key Engineering Highlights
 - **Zero-Download Lakehouse:** DuckDB `httpfs` queries Backblaze B2 Silver Parquet directly via HTTP Range Requests.
