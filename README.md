@@ -16,6 +16,15 @@ Production-grade Medallion Lakehouse built with **Python, Backblaze B2, DuckDB (
 - **Real-Time Speed Layer & DLQ:** Kafka producer and PySpark Structured Streaming processor computing 5-minute tumbling window revenue with 10-minute watermarks and Dead Letter Queue quarantine (`streaming/`).
 - **Architecture Decision Records (`docs/adr/`):** [ADR-001](docs/adr/ADR-001-b2-duckdb-httpfs-finops.md) | [ADR-002](docs/adr/ADR-002-deterministic-cohort-expansion.md) | [ADR-003](docs/adr/ADR-003-quarantine-cascade-manifest.md) | [ADR-004](docs/adr/ADR-004-dbt-scd2-duckdb-locking.md)
 
+
+Data Modeling & dbt Lineage
+
+
+<img width="1862" height="936" alt="Screenshot (444)" src="https://github.com/user-attachments/assets/da7dc2a2-4506-4c0a-8594-b1a7c6940826" />
+
+
+
+
 ## Quickstart
 ```bash
 make ci                                              # Lint (ruff) + unit tests (pytest) + offline dbt CI build
